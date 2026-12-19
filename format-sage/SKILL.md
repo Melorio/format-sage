@@ -215,6 +215,24 @@ des champs ou inventorier des drapeaux. Il est inutilisable pour tout le reste.
   et `#IIVA` appartiennent au `#IIMO` courant. Chaque catalogue donne l'arbre de son module, et
   le validateur signale un bloc enfant qui ne suit pas un parent valide.
 
+## Catalogue articles (#CCATAL, #CFAM)
+
+Retour d'un import réel (décembre 2026). #CCATAL est observé et importé. #CFAM est observé mais jamais importé : tester sur 1 ou 2 familles.
+
+**#CCATAL (5 lignes par noeud)** : 1 intitulé (35 car.), 2 code (2 chiffres, libre), 3 indicateur (1 sur les racines, 0 sur les niveaux 2 ; rôle exact non confirmé), 4 niveau (0 racine, 1 niveau 2), 5 parent (intitulé de la racine, vide pour une racine).
+- Le parent texte est IGNORÉ à l'import : Sage rattache chaque noeud de niveau 2 à la dernière racine écrite avant lui. Écrire en profondeur d'abord (une racine, tous ses enfants, racine suivante). Un fichier "toutes les racines puis tous les enfants" met tous les enfants sous la dernière racine.
+- Un re-import ne déplace ni ne corrige un noeud existant : supprimer d'abord les noeuds faux (dans Sage ou en SQL).
+- #CFAM et le MCP désignent un noeud par son intitulé : garder les intitulés de niveau 2 UNIQUES dans tout l'arbre (ex. "Bagues argent 925", pas "Bagues").
+
+**#CFAM (42 lignes)** : 1 code, 2 type, 3 intitulé, 4 unité de vente, 5 coefficient, 6 suivi stock, 7 garantie, 8 pays, 9 code fiscal, 10 famille centralisatrice, 11-15 énumérés statistiques, 16 unité de poids, 17 hors stat, 18 vente au débit, 19 non impression, 20 non soumis escompte, 21 délai, 22-27 frais 1 à 3 (intitulé + valeur), 28 contremarque, 29 facturation poids, 30 facturation forfait, 31 publié site, 32 racine référence, 33 racine code barre, **34-37 énumérés catalogue 1 à 4 (intitulés, 35 car. : 34 = racine, 35 = niveau 2)**, 38 nature, 39 nb colis, 40 sous-traitance, 41 fictif, 42 criticité.
+- Rattachement par intitulé, pas par numéro.
+- Champs non renseignés = écrasés : relire les familles actuelles (export #CFAM ou SQL F_FAMILLE) et tout reporter à l'identique. Décimaux à virgule, 4 décimales ; valeur de frais vide si 0, sinon valeur + % / F / U.
+- Une famille ne propage PAS son catalogue aux articles existants (seuls les articles créés ensuite en héritent). Pour les articles existants : MCP (demande_ajouter, objet article, valeurs.catalogue = "Racine > Niveau 2", 500 éléments max par appel, validation humaine) ou SQL.
+
+**SQL** : F_CATALOGUE (CL_No, CL_Intitule, CL_Code, CL_Stock, CL_NoParent, CL_Niveau) ; F_ARTICLE et F_FAMILLE portent CL_No1 à CL_No4 (numéros de noeuds). Avant tout nettoyage, vérifier qu'aucun article ni famille ne référence les noeuds ; supprimer en transaction avec contrôle du nombre de lignes. L'écriture directe en base contourne les contrôles de Sage : réservée aux dossiers de démonstration, sur demande explicite.
+
+**Méthode** : 1) arbre profondeur d'abord, intitulés uniques, import ; 2) contrôle SQL de l'arbre (jointure sur le parent) ; 3) rattacher familles puis articles (exceptions propres, le reste par famille) ; 4) les familles de rebut (DIVERS, FOURN…) peuvent rester sans catalogue.
+
 ## Quand un import échoue
 
 Sage indique un numéro de **ligne physique du fichier**, en-tête compris ; la position du champ
